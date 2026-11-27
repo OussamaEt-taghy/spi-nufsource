@@ -134,7 +134,7 @@ public class TenantAuthorizationMapper extends AbstractOIDCProtocolMapper implem
         if (provider == null) {
             return Optional.empty();
         }
-        
+
         List<OrganizationModel> memberships = provider.getByMember(user).collect(Collectors.toList());
         if (memberships.size() > 1) {
             LOG.errorf("User %s belongs to %d organizations, expected exactly one",
