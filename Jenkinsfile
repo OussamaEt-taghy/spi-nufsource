@@ -6,8 +6,8 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
     environment {
-        IMAGE = 'oussamaettaghy/nufsource-keycloak'
-        BUILD_TAG_NUMBERED = "dev-${env.BUILD_NUMBER}"
+        // Tag statique : chaque build remplace "dev" sur Docker Hub (surveille par Watchtower).
+        IMAGE = 'oussamaettaghy/nufsource-keycloak:dev'
         DOCKER_BUILDKIT = '1'
     }
     stages {
@@ -19,7 +19,7 @@ pipeline {
         stage('Build image') {
             steps {
                 // Le Dockerfile compile le jar (Maven) puis l'installe dans Keycloak.
-                sh 'docker build --pull -t "$IMAGE:$BUILD_TAG_NUMBERED" -t "$IMAGE:dev" .'
+                sh 'docker build --pull -t "$IMAGE" .'
             }
         }
 
@@ -34,8 +34,7 @@ pipeline {
                         usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     sh '''
                         echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
-                        docker push "$IMAGE:$BUILD_TAG_NUMBERED"
-                        docker push "$IMAGE:dev"
+                        docker push "$IMAGE"
                     '''
                 }
             }
@@ -44,8 +43,8 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
-            // Retire seulement le tag numerote ; "dev" reste utilise par le compose local.
-            sh 'docker image rm "$IMAGE:$BUILD_TAG_NUMBERED" || true'
+            // Supprime les anciennes images devenues sans tag apres le remplacement de "dev".
+            sh 'docker image prune -f || true'
         }
     }
 }
