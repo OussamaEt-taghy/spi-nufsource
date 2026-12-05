@@ -43,8 +43,8 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
-            // Supprime les anciennes images devenues sans tag apres le remplacement de "dev".
-            sh 'docker image prune -f || true'
+            // Pas de "docker image prune" ici : il supprimerait l'image des conteneurs en marche
+            // et Watchtower ne pourrait plus les recreer. Watchtower nettoie lui-meme (WATCHTOWER_CLEANUP).
         }
     }
 }
